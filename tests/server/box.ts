@@ -16,7 +16,8 @@ export class Box {
   /** `main`: another entry than Konark's own, for counting. */
   constructor(main = join(KONARK, "server.ts")) {
     if (process.getuid?.() !== 0) throw new Error("start the server tests as root in the container: systemd runs their server");
-    chownSync(this.dir, DEV, DEV); symlinkSync(join(KONARK, "wrangler.jsonc"), join(this.dir, "wrangler.jsonc")); symlinkSync(main, join(this.dir, "server.ts"));
+    chownSync(this.dir, DEV, DEV); writeFileSync(join(this.dir, "wrangler.jsonc"), readFileSync(join(KONARK, "wrangler.jsonc"), "utf8").replace(/^ *"assets": .*\n/m, ""));      // the page is not needed here
+    symlinkSync(main, join(this.dir, "server.ts"));
     process.once("exit", () => this.end());
   }
   /** `vars`: other secrets than the container's made-up ones, or none at all. The state stays the same from start to start. */

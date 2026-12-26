@@ -15,9 +15,9 @@ const socket = (req: Request) => req.headers.get("upgrade") === "websocket";
 
 export const front = (quiz: ServerQuiz) => ({
   async fetch(req, env) {
-    const { pathname: path } = new URL(req.url), origin = req.headers.get("origin") || "";
-    if (path !== "/ai" && path !== "/ai/log" && path !== "/api" && !path.startsWith("/api/")) return new Response("Quiz server is running.\n");
-    if (!(env.ORIGINS || "").split(",").some(o => o.trim() === origin && origin)) return json({ error: "origin" }, 403);
+    const { pathname: path, origin: here } = new URL(req.url), origin = req.headers.get("origin") || "";
+    if (path !== "/ai" && path !== "/ai/log" && path !== "/api" && !path.startsWith("/api/")) return new Response("Quiz server is running.\n", { status: path === "/" ? 200 : 404 });      // the page itself, if it is served from here too (assets in wrangler.jsonc), never comes this far
+    if (origin !== here && !(env.ORIGINS || "").split(",").some(o => o.trim() === origin && origin)) return json({ error: "origin" }, 403);
     const cors = { "access-control-allow-origin": origin, vary: "origin" };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors,
       "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type, authorization", "access-control-max-age": "86400" } });
