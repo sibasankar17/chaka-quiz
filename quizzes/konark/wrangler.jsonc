@@ -1,0 +1,18 @@
+{
+  // Cloudflare Worker for the Konark quiz. In Cloudflare, set the root directory to "quizzes/konark".
+  // Secrets are added in the dashboard, never here: ANSWER_KEY, ADMIN_TOTP (npm run quiz -- totp) and, for the AI narrator, AI_KEY_CLAUDE and AI_KEY_GEMINI.
+  // AI: any provider with an address in the style of OpenAI; "key" is the name of its secret. The organiser switches between those that have a key.
+  "name": "chaka-quiz",
+  "main": "server.ts",
+  "compatibility_date": "2026-12-01",
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  "durable_objects": { "bindings": [{ "name": "GAME", "class_name": "Game" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Game"] }],
+  "vars": {
+    "ORIGINS": "https://sibasankar17.github.io",
+    "AI": {
+      "Claude": { "url": "https://api.anthropic.com/v1", "model": "claude-haiku-5-5", "key": "AI_KEY_CLAUDE" },
+      "Gemini": { "url": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-3.5-flash-lite", "key": "AI_KEY_GEMINI" }
+    }
+  }
+}

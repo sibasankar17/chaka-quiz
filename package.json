@@ -1,0 +1,31 @@
+{
+  "name": "chaka-quiz",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "quiz": "node tools/quiz.mjs",
+    "check": "tsc -p engine && tsc -p server && tsc -p tools && tsc -p tests && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "vitest run --config tests/vitest.config.ts",
+    "test:server": "vitest run --config tests/server/vitest.config.ts",
+    "test:load": "vitest run --config tests/load/vitest.config.ts",
+    "server": "wrangler dev --config quizzes/konark/wrangler.jsonc"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@sveltejs/ts-content-mapper": "^0.2.2",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "playwright": "^1.66.1",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

@@ -1,0 +1,13 @@
+/* On top of the organiser's style; wider, for a desk. */
+#voices{--wide:820px;padding-bottom:40px}
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.picks button{min-height:40px;padding:5px 12px;font-size:15px;background:#ffffff1c;color:var(--paper)}.picks [aria-pressed=true]{background:var(--gold);color:var(--ink)}.picks .go{margin-left:auto;background:var(--go);color:var(--ink)}
+#trouble{margin:8px 0 0;font-weight:700;color:#ffb9ae}h2 small{font-weight:400;font-size:16px;color:#6b4a3a}
+#voices .list li{display:block;padding:12px 8px;margin:0 -8px}.list .on{background:#f8e7bd;border-radius:12px}
+.words{display:flex;gap:10px;align-items:flex-start;margin:0 0 8px}.words span{flex:1;min-width:0;font-size:18px}.words .rank{min-width:52px;font-size:15px}
+.clip{display:inline-flex;gap:6px;margin:0 18px 8px 0}#voices .clip button{background:#f2dfb4}.clip .play{display:flex;gap:7px;align-items:center;min-width:104px}.clip svg{width:16px;height:16px;fill:currentColor}
+#voices .good[aria-pressed=true]{background:#2f6b34;color:#fff}#voices .again[aria-pressed=true]{background:var(--red);color:#fff}
+.none{padding:9px 0;color:#6b4a3a}.note{padding:7px 10px;font-size:15px;border-width:1px}
+/* the voices to choose from */
+#sample{width:100%;font:inherit;padding:10px 12px;border:2px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink)}#chooser h3{font-size:17px;margin:16px 0 0}
+#chooser .mine{background:#e4efd6;border-radius:12px}.who{margin:0 0 6px}.who span{color:#6b4a3a}
+#voices .clip .use{background:var(--gold)}#voices .use[aria-pressed=true]{background:#2f6b34;color:#fff;opacity:1}#voices .clip .way{background:none;border:1px solid var(--edge);font-weight:400;font-size:15px}
