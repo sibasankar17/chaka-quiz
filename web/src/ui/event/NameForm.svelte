@@ -2,10 +2,10 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { W } from "../../facts";
-  import { dropForm, form, groups, send } from "../../game/event.svelte";
+  import { dropForm, form, send } from "../../game/event.svelte";
   import { ui } from "../../game/state.svelte";
-  import Chips from "./Chips.svelte";
   import Field from "./Field.svelte";
+  import Group from "./Group.svelte";
 
   const F = W.event.form; let go: HTMLButtonElement, name = $state<HTMLInputElement>();
   $effect(() => { if (ui.form) untrack(() => (form.name && !form.why ? go : name)?.focus()); });
@@ -13,7 +13,7 @@
 
 <div id="who" hidden={!ui.form}><form id="whoform" autocomplete="off" onsubmit={e => { e.preventDefault(); void send(); }}>
   <h1>{F.whose}</h1>
-  {#if ON_GROUPS}<label>{F.group}<Field id="wvill" bind:value={form.village} /></label><Chips id="wchips" list={groups()} bind:value={form.village} />{/if}
+  {#if ON_GROUPS}<Group id="w" bind:value={form.village} />{/if}
   <label>{F.name}<Field id="wname" bind:value={form.name} bind:box={name} tags /></label>
   <p class="seen">{F.seen}</p>
   <p id="werr" role="alert" hidden={!form.why}>{form.why}</p>

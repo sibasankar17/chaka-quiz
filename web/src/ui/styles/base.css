@@ -42,6 +42,8 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.2;margin:6px 0;font-weight:800;t
 .big{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;background:var(--A);color:var(--ink);font-weight:800;font-size:24px;padding:12px 30px 10px;border-radius:18px;box-shadow:0 5px 0 var(--shade);transition:transform .1s,box-shadow .1s}
 .big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--shade)}
 .big.alt{background:var(--ivory);box-shadow:0 5px 0 var(--trim2)}
+/* the way to another page */
+.way{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;width:100%;max-width:440px;margin:10px auto;padding:9px 16px;border:2px solid var(--trim2);border-radius:18px;background:var(--deep);color:var(--trim);font-weight:700;font-size:clamp(15px,4.6vw,17px);line-height:1.35;text-align:left;text-decoration:none}.way:active{background:var(--red)}.way:after{content:"›";font-size:30px;line-height:1}.way span span{display:block}.way span span+span{font-size:.9em;color:var(--ivory)}
 .center{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin:16px 0}
 
 /* settings: everything that can be switched, in one place */

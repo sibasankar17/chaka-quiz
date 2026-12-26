@@ -3,6 +3,7 @@
   import type { GateProps } from "../../own";
   import { N, W, fill, quiz } from "../../facts";
   import Tiles from "../plain/Tiles.svelte";
+  import Way from "./Way.svelte";
 
   let { hidden, passing, enter }: GateProps = $props(); let door: HTMLButtonElement;
   $effect(() => { if (!hidden) door.focus({ preventScroll: true }); });
@@ -13,4 +14,5 @@
   <div class="allTiles" aria-hidden="true"><Tiles /></div>
   <p>{ON_TOGETHER ? fill(W.event.lobby.sayForm, N) : fill(W.start.about, N, N)}</p>
   <button class="big" id="enter" bind:this={door} onclick={e => enter(e)}>{ON_TOGETHER ? W.event.lobby.join : W.start.enter}</button>
+  {#if !ON_TOGETHER}<Way />{/if}
 </div>

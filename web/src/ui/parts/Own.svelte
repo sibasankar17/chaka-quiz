@@ -11,6 +11,7 @@
   import { ONLINE, glide } from "../../services/env";
   import { sounds } from "../../services/sound";
   import Points from "../event/Points.svelte";
+  import Way from "./Way.svelte";
   import look from "virtual:look";
   import { Review } from "../slots";
 
@@ -46,7 +47,7 @@
     {#if ON_TOGETHER}
       <div id="ownsay" role="status">
         {#if told && told.score !== undefined}<b>{W.event.own.total} {num(told.score)}</b>{num(results.now!.of)}{W.event.own.placeOf}{num(told.rank ?? 0)}<Points of={told} />{#if key && right}{W.review.marks}{/if}
-        {:else if told?.guest}{W.event.roll.guest}{#if key && right}<br>{W.review.marks}{/if}
+        {:else if told?.guest}<b>{W.event.board.rightAnswer} {num(told.right ?? 0)}</b>{told.visitor ? W.event.roll.visitor : W.event.roll.guest}{#if key && right}<br>{W.review.marks}{/if}
         {:else if ONLINE && !results.now}{over ? W.event.own.coming : W.event.own.later}{/if}
       </div>
     {/if}
@@ -62,7 +63,7 @@
       {/each}
     </ol>
     <div class="center">
-      {#if !ON_TOGETHER}<button class="big" id="replay" onclick={playAgain}>{W.review.again}</button>
+      {#if !ON_TOGETHER}<button class="big" id="replay" onclick={playAgain}>{W.review.again}</button><Way />
       {:else if over}<button class="big" id="ownboard" onclick={() => show("board")}>{W.event.own.winners}</button>{/if}
     </div>
   {/if}

@@ -3,23 +3,26 @@
   import { untrack } from "svelte";
   import look from "virtual:look";
   import { isEmpty } from "../../../../engine/round";
-  import { N, W, fill, num } from "../../facts";
-  import { canPlay, canRoll, clock, countdown, event, fact, groups, myEntries, newTag, person, play, setPerson, TAGGED, waiting } from "../../game/event.svelte";
+  import { N, W, fill, num, quiz } from "../../facts";
+  import { canPlay, canRoll, clock, countdown, event, fact, myEntries, newTag, person, play, setPerson, TAGGED, visits, waiting } from "../../game/event.svelte";
   import { show } from "../../game/flow.svelte";
   import { anew } from "../../game/play.svelte";
   import { at, round, ui } from "../../game/state.svelte";
   import { ONLINE, calm } from "../../services/env";
   import { sounds } from "../../services/sound";
-  import Chips from "./Chips.svelte";
+  import Way from "../parts/Way.svelte";
   import Field from "./Field.svelte";
+  import Group from "./Group.svelte";
   import MyCard from "./MyCard.svelte";
 
+  let name = $state(""), village = $state(""), was = "";
   const L = W.event.lobby, F = W.event.form, open = $derived(canPlay()), stage = $derived(open ? "open" : event.view?.state ?? "waiting"), wait = $derived(stage === "waiting"), may = $derived(wait || open);
   const me = $derived(person.now), asks = $derived(!me.name && may), mine = $derived(myEntries().length > 0), next = $derived(ONLINE && mine), left = $derived(countdown()), here = $derived(waiting()), told = $derived(fact()), begun = $derived(!isEmpty(round));
-  const says = $derived(asks ? next ? "" : fill(L.sayForm, N) : wait ? L.sayWait : stage === "closed" ? ON_DRAW ? W.sun.lobby : L.sayClosed : "");
+  /** Whoever cannot answer the first question finds the way right under it, without scrolling: it takes the place of the line about the game. */
+  const lost = $derived(!!quiz.way && asks && !next && !visits(village));
+  const says = $derived(asks ? next || lost ? "" : fill(L.sayForm, N) : wait ? L.sayWait : stage === "closed" ? ON_DRAW ? W.sun.lobby : L.sayClosed : "");
 
   /* ---------- the form: the group first, then a name that is already there ---------- */
-  let name = $state(""), village = $state(""), was = "";
   $effect.pre(() => { if (asks) untrack(() => { name = was || newTag(); was = ""; village = person.now.village; }); });
   function join(e: Event) {
     e.preventDefault(); const n = name.trim(), v = village.trim(); if (!n || ON_GROUPS && !v) return;
@@ -44,15 +47,17 @@
 
 <section class={["view", { more1: asks && mine }]} id="lobby" hidden={!at("lobby")}>
   <div id="lobmine" hidden={!mine}>{#if mine}<MyCard />{/if}</div>
-  <h1 id="lobh">{asks ? next ? L.another : ON_GROUPS ? L.which : L.come : wait ? L.ready : open ? L.come : stage === "closed" ? L.closed : L.results}</h1>
+  <h1 id="lobh">{asks ? next ? L.another : ON_GROUPS && !visits(village) ? L.which : L.come : wait ? L.ready : open ? L.come : stage === "closed" ? L.closed : L.results}</h1>
   <div id="cd" role="timer" class={{ last }} hidden={left === null}><small>{L.until}</small><b id="cdt" bind:this={digit}>{left === null ? "" : last ? num(sec) : clock.left(left)}</b></div>
   <p id="lobsay" role="status" hidden={!says}>{says}</p>
+  {#if lost}<Way />{/if}
   <form id="lobform" autocomplete="off" hidden={!asks} onsubmit={join}>
-    {#if ON_GROUPS}<label>{F.group}<Field id="lvill" bind:value={village} /></label><Chips id="lchips" list={groups()} bind:value={village} />{/if}
+    {#if ON_GROUPS}<Group id="l" bind:value={village} />{/if}
     <label>{TAGGED ? F.tag : F.name}<Field id="lname" bind:value={name} tags /></label>
     <p id="lobnote">{F.seen}</p>
     <div class="center"><button class="big" id="lobjoin">{open ? L.start : L.join}</button></div>
   </form>
+  {#if !lost && (asks || !may)}<Way />{/if}
   <div id="lobme" hidden={!me.name || !may}><span><span id="lobname">{me.name}</span><small id="lobvill" hidden={!me.village}>{me.village}</small></span><button class="ghost" id="lobedit" onclick={change}>{W.common.change}</button></div>
   <div class="center">
     <button class="big" id="startbtn" hidden={!me.name || !canRoll()} onclick={() => { sounds.call(0); play(); }}>{begun ? L.resume : L.start}</button>

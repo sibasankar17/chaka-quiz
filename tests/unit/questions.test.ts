@@ -107,6 +107,9 @@ describe("options that do not work together stop the build and say why", () => {
     const l = await quiz(GOOD, options(`${o}: true,`)); expect(l.mistakes).toEqual([`${l.at}quiz.ts:3: “${o}” works only with “together”`]);
   });
   it("secret needs together", async () => { const l = await quiz(hidden, options("secret: true,")); expect(l.mistakes).toEqual([`${l.at}quiz.ts:3: “secret” works only with “together”`]); });
+  it("visitors need groups", async () => {
+    const l = await quiz(GOOD, `export default {\n  options: { together: true },\n  event: { visitors: "Guest" },\n};`); expect(l.mistakes).toEqual([`${l.at}quiz.ts:3: “visitors” are one of the groups, so they need “groups”`]);
+  });
   it("twice needs a story, a question that exists, and secret answers", async () => {
     const l = await quiz(hidden, options("together: true, secret: true, twice: [1, 2, 9],"));
     expect(l.mistakes).toEqual([`${l.at}quiz.ts:3: “twice” needs a story, and question 2 has none (questions.md:10)`, `${l.at}quiz.ts:3: “twice” names question 9; there are 3`]);

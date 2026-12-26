@@ -79,6 +79,7 @@ Everything else has a default. To change it, put these beside `questions.md`:
 | `quiz.ts` | Options, words in another language, colours of the page, voices, pictures |
 | `look.ts` | Your own sounds and colours |
 | `screens.ts` | Your own entrance, your own board, and a place where everybody's answers stand together |
+| `more/` | Small quizzes that come along, each in a folder of its own: see [Small quizzes beside a big one](#small-quizzes-beside-a-big-one) |
 | `public/` | Files for the page: `voice/f/01.mp3`, `voice/m/01.mp3`, `art/*.webp`, `snd/*.mp3` |
 
 A small `quiz.ts`:
@@ -123,6 +124,9 @@ npm run quiz -- voice capitals clips.zip
   With `--take=1` the first try is taken wherever nobody has chosen.
 - A clip whose sentence has changed since is left out, and you are told.
 
+For the small quizzes in `more/` there is one step for all of them: `npm run quiz -- voice capitals/more` writes one `lines.json`, and with a ZIP that has a folder
+for each quiz (`rivers/voice/f/01.mp3`) every clip goes where it belongs. A quiz without clips shows its stories only as text; as soon as they are there, they can be heard.
+
 To review them, open `/voices.html` on the dev server. It lists every line with its recordings: listen to one or to the whole list, mark each recording
 “Good” or “Again”, write a note, and copy the names of what is missing or has to be made again. Marks and notes are kept in `voice.json` beside
 `questions.md`; a mark goes when the recording or its sentence changes. The page is not part of the finished quiz.
@@ -144,6 +148,31 @@ scan the QR code with the app, and set the same key as the secret `ADMIN_TOTP`. 
 Phone lost? Run it again and replace the secret; the old key and everybody who was signed in are out at once.
 
 On a test server of your own, the variable `OPEN_DESK=1` opens the organiser's page without a code. It is for development only: never set it in Cloudflare.
+
+### Visitors
+
+With `groups`, somebody may belong to none of them. Name a group for them in `quiz.ts`:
+
+```ts
+event: { visitors: "Guests" },
+```
+
+Whoever opens the page with `#visitor` at the end of its address plays in that group: they are not asked where they are from, and at the end they see their own answers and how many were right.
+They are never among the winners, in the draw or in the comparison of the groups. The organiser sees them marked as visitors. Somebody chose it by mistake? Correct the village on the organiser's page, and the entry is in the contest; the other way round works too.
+
+### Small quizzes beside a big one
+
+Every folder in `more/` of a quiz is a small quiz of its own, with its `questions.md` and, if needed, `quiz.ts` and `look.ts`. `check` and `build` take them along: `quizzes/capitals/more/rivers/` becomes `dist/capitals/more/rivers/`, at the same address as the big quiz.
+They need no server, no name and no signal after the first visit. Their right answers are inside the page, so they must not ask what the big quiz asks.
+Give each folder a name that no other quiz at the same address has: what a phone remembers is kept under it.
+
+`way` in `quiz.ts` puts a line that leads to another page on the first screen, and at the end of a quiz for one:
+
+```ts
+way: { href: "more/", text: ["Not one of us? Play too!"] },
+```
+
+The Konark quiz has twelve: four topics, each in Odia, Hindi and English. The page that offers them is `quizzes/konark/public/more/index.html`. For a new topic, add its folders and its links there; `npm test` compares the two.
 
 ## Working on the framework
 

@@ -10,7 +10,7 @@
   const found = $derived(d.entries.filter(e => !wanted || [e.id, e.name, e.village].join(" ").toLowerCase().includes(wanted)));
   const about = (e: DeskEntry) => {
     const empty = e.answers.split("-").length - 1;
-    return [e.village, e.guest ? "came late, a guest" : "", empty ? `${empty} empty` : "", e.id].filter(Boolean).join(" · ");
+    return [e.village, e.visitor ? "a visitor, not in the contest" : e.guest ? "came late, a guest" : "", empty ? `${empty} empty` : "", e.id].filter(Boolean).join(" · ");
   };
   const edit = (e: DeskEntry) => { line.editing = { title: "Edit " + e.id, name: e.name, village: e.village, which: { id: e.id }, seen: line.seen }; };
 </script>

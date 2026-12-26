@@ -5,10 +5,10 @@ import { shapeOf, type QuizFile } from "../../engine/quiz";
 import { choicesOf, limitsOf } from "../../engine/narrate";
 import type { Lines } from "./narrator";
 
-export interface ServerQuiz { choices: readonly number[]; groups: boolean; draw: boolean; others: boolean; places: readonly string[]; key: string | null; lines: Lines | null }
+export interface ServerQuiz { choices: readonly number[]; groups: boolean; draw: boolean; others: boolean; places: readonly string[]; visitors: string; key: string | null; lines: Lines | null }
 export function serverQuiz(questions: string, file: QuizFile): ServerQuiz {
   const quiz = makeQuiz("", readQuestions(questions), file), { groups, draw, others } = quiz.options;
   const spoken = file.voices?.spoken ?? {}, choices = choicesOf(quiz.words, spoken);
   const lines: Lines | null = quiz.options.ai ? { lang: quiz.page.lang, title: quiz.title, choices, limits: limitsOf([...Object.values(choices).flatMap(m => [...m.values()]), ...quiz.questions.flatMap(q => [q.ask, q.story ?? "", ...q.options])], quiz.questions.flatMap(q => q.options), quiz.words.lines.never) } : null;
-  return { lines, choices: shapeOf(quiz).choices, groups, draw, others, places: quiz.event.groups, key: keyOf(quiz) };
+  return { lines, choices: shapeOf(quiz).choices, groups, draw, others, places: quiz.event.groups, visitors: quiz.event.visitors, key: keyOf(quiz) };
 }

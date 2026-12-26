@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { loadQuiz } from "../../tools/load";
+import { loadQuiz, moreOf } from "../../tools/load";
 import { extraClips } from "../../engine/quiz";
 import { bringVoices, spokenLines, toJson } from "../../tools/voice";
 
@@ -40,6 +40,9 @@ describe("what has to be spoken", () => {
     expect(silent).toEqual([]); expect([...lines.keys()].filter(c => !notes.includes(c))).toEqual(l.quiz.voices!.clips.filter(c => !notes.includes(c))); expect(lines.size).toBe(123 + notes.length);
     expect([...lines.values()].filter(t => /[\d#୦-୯]/.test(t))).toEqual([]); expect(lines.get("01")).toBe(l.quiz.questions[0].story);
   });
+  it("the small quizzes of Konark: every story has its words for the voice, without digits", async () => {
+    const more = moreOf("konark"); for (const n of more.names) { const l = await loadQuiz(n, more.dir), { lines, silent } = spokenLines(l.quiz, l.file); expect(silent).toEqual([]); expect([...lines.keys()].filter(k => /^\d\d$/.test(k))).toHaveLength(l.quiz.questions.length); expect([...lines].filter(([, t]) => /\p{Nd}/u.test(t))).toEqual([]); }
+  });
   it("what is only spoken never gets into the page", async () => { const l = await loadQuiz("konark"); expect(JSON.stringify(l.quiz)).not.toContain(l.file.voices!.spoken!.a5); });
   it("a quiz without quiz.ts: its stories and the framework's own lines", async () => {
     const l = await quiz(), { lines } = spokenLines(l.quiz, l.file); expect([...lines.keys()].slice(0, 5)).toEqual(["01", "r1", "r2", "r3", "03"]);
@@ -75,6 +78,16 @@ describe("bringing finished clips in", () => {
   it("clips that lie in the folder are found without quiz.ts, and a gap is a mistake", async () => {
     const l = await quiz(); bringVoices(l.quiz, l.file, l.dir, [zip({ "voice/f/03.mp3": mp3(1), "voice/f/01.mp3": mp3(1), "voice/m/01.mp3": mp3(2) })]);
     const again = await loadQuiz(l.quiz.name, base); expect(again.quiz.voices).toEqual({ speakers: ["f", "m"], clips: ["01", "03"] }); expect(again.mistakes).toEqual([`quizzes/${l.quiz.name}/questions.md:12: quizzes/${l.quiz.name}/public/voice/m/03.mp3 is missing`]);
+  });
+  it("quiz.ts may say how something is spoken before there is a voice; a clip that was missing can still come later", async () => {
+    const l = await quiz(`export default { voices: { spelling: { one: "wan" } } };`); expect(l.quiz.voices).toBeNull(); expect(l.mistakes).toEqual([]); expect(spokenLines(l.quiz, l.file).lines.get("01")).toBe("Story wan.");
+    bringVoices(l.quiz, l.file, l.dir, [zip({ "voice/f/01.mp3": mp3(1) })]); const again = await loadQuiz(l.quiz.name, base); expect(again.quiz.voices).toEqual({ speakers: ["f"], clips: ["01"] });
+    expect(spokenLines(again.quiz, again.file).lines.get("01")).toBe("Story wan."); expect(spokenLines(again.quiz, again.file).lines.has("03")).toBe(true);
+  });
+  it("one ZIP for several quizzes: each takes only what lies in its own folder", async () => {
+    const l = await quiz(TWO), z = zip({ "rivers/voice/f/01.mp3": mp3(1), "x/lakes/voice/f/01.mp3": mp3(2), "x/lakes/voice/m/01.mp3": mp3(3), "lakes/lines.json": JSON.stringify({ "01": "Story one." }) });
+    expect(bringVoices(l.quiz, l.file, l.dir, [z], 0, "rivers").took).toEqual(["f/01"]); expect(inQuiz(l.dir, "f/01")).toEqual(mp3(1));
+    expect(bringVoices(l.quiz, l.file, l.dir, [z], 0, "lakes").took).toEqual(["f/01", "m/01"]); expect(inQuiz(l.dir, "f/01")).toEqual(mp3(2)); expect(() => bringVoices(l.quiz, l.file, l.dir, [z], 0, "seas")).toThrow("no clips");
   });
   it("something that is no ZIP, half a ZIP, or has no clips, is refused", async () => {
     const l = await quiz(TWO), no = join(base, "no.zip"); writeFileSync(no, "hello"); expect(() => bringVoices(l.quiz, l.file, l.dir, [no])).toThrow("cannot be read");

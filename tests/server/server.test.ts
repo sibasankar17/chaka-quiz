@@ -156,6 +156,14 @@ describe("wheels", () => {
     // the same after the power has gone just behind the reply
     await o.fresh(true); const x = wheel(o.desk.round), r = await post([{ id: 1, do: "join", data: x }]); await box.restart(true); const back = await post([{ id: 1, do: "join", data: x }]); expect(back.body[1].ok.id).toBe(r.body[1].ok.id); expect(back.body[1].ok.token === r.body[1].ok.token).toBe(true); expect(back.body[0].view.count).toBe(1);
   });
+  it("a visitor: in the count, never in the draw, the ranks or the villages; seen as one by the organiser, and with a result of their own", async () => {
+    const o = await organiser(), G = "ଅତିଥି", lamp = await Phone.call(); await o.fresh(true); await o.do("reset", { confirm: "DELETE ALL" }); await lamp.until(() => lamp.view.state === "waiting");
+    lamp.tell("lamp", { name: "Guest", village: G }); await lamp.until(() => lamp.view.lobby?.n === 1); expect(lamp.view.lobby!.villages).toEqual([]); await o.do("open");
+    const send = async (more: object, answers = AAA) => (await post([{ id: 1, do: "join", data: wheel(o.desk.round, answers, more) }])).body[1], v = await send({ village: G }, "B".repeat(24)), a = await send({ village: "North" });
+    expect(v.ok).toMatchObject({ guest: true, visitor: true, view: { count: 1, villages: [] } }); expect(a.ok.guest).toBeUndefined(); await o.do("desk"); await o.do("close"); await o.spin(); expect(o.desk.spins[0]).toMatchObject({ a: "A", hits: 1 }); await o.do("reveal");
+    expect(o.desk).toMatchObject({ count: 2, villages: [{ v: "North", n: 1 }] }); expect(o.desk.top!.map(t => t.id)).toEqual([a.ok.id]); expect(o.desk.entries.at(-1)).toMatchObject({ id: v.ok.id, rank: 0, visitor: true });
+    const m = (await post([{ id: 1, do: "mine", data: own(v.ok) }])).body[1].ok; expect(m).toMatchObject({ of: 1, mine: [{ visitor: true, right: [...key].filter(k => k === "B").length }] }); expect(m.mine[0].rank).toBeUndefined();
+  });
   it("late wheels, line by line of 4.5; a wheel and a spin never overlap: LATE-1 LATE-2 LATE-4 LATE-7", async () => {
     const o = await organiser(), join1 = async (more = {}, answers = AAA) => (await post([{ id: 1, do: "join", data: wheel(o.desk.round, answers, more) }])).body[1]; await o.fresh(true);
     const a = await join1({ village: "North" }); await o.do("desk"); await o.do("close"); const b = await join1({ village: "South" }); expect(b.ok.guest).toBeUndefined(); await o.do("desk"); await o.spin(); expect(o.desk.spins[0].hits).toBe(2);

@@ -15,7 +15,7 @@ export class Demo implements Backend {
   private on!: Listener;
   private readonly made = keyOf(quiz) ?? letters();              // made up if the answers are secret: the real key is only on the server
   private readonly party = new Party({ add: nothing, rename: nothing, remove: nothing, clear: nothing, set: nothing }, [], new Map(),
-    { choices: SHAPE.choices, groups: ON_GROUPS, places: groups, key: () => this.made, token: uid, random: Math.random });
+    { choices: SHAPE.choices, groups: ON_GROUPS, places: groups, visitors: quiz.event.visitors, key: () => this.made, token: uid, random: Math.random });
 
   constructor() { this.party.open(); for (const name of people.slice(0, 9)) this.sample(name); }
   private sample(name: string): Joined {

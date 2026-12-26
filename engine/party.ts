@@ -20,6 +20,8 @@ export interface Setup {
   choices: readonly number[];
   /** Every entry belongs to a village. */
   groups: boolean; places: readonly string[];
+  /** The group of the visitors, who are never in the contest; "" or left out: there is none. */
+  visitors?: string;
   key: () => string | null; token: () => string; random: Random;
 }
 export class Refuse extends Error { constructor(readonly code: string, readonly status = 400) { super(code); } }
@@ -33,6 +35,7 @@ export class Party {
   private readonly byWho = new Map<string, Entry>();
   private order: Entry[] = [];                  // in order of arrival
   private late: Set<string>;                    // entries that came after the line was crossed: guests, not in the contest
+  private readonly visiting = new Set<string>();   // guests too: they belong to the visitors, for as long as that is their group
   private ranks: (Entry & Marks)[] | null = null; private prizes: Awards | null = null;   // until something changes
 
   constructor(private readonly shelf: Shelf, entries: readonly Entry[], private readonly meta: Map<string, string>, private readonly o: Setup) {
@@ -59,11 +62,14 @@ export class Party {
   get crossed() { return !!this.get("crossed") || this.spins.length > 0 || this.state === "revealed"; }
   get places(): string[] { return JSON.parse(this.get("places") || "null") || [...this.o.places]; }
   get all(): readonly Entry[] { return this.order; }
-  isGuest(w: Entry) { return this.late.has(w.id); }
+  isGuest(w: Entry) { return this.late.has(w.id) || this.visiting.has(w.id); }
+  private visits(village: string) { return !!this.o.visitors && same(village) === same(this.o.visitors); }
+  /** What a guest is told: that it is one, and whether as a visitor. */
+  private asGuest(w: Entry) { return { ...(this.isGuest(w) && { guest: true as const }), ...(this.visiting.has(w.id) && { visitor: true as const }) }; }
 
-  private take(w: Entry) { this.order.push(w); this.byId.set(w.id, w); this.byReq.set(w.req, w); this.byWho.set(whoKey(w.name, w.village), w); this.changed(); }
+  private take(w: Entry) { this.order.push(w); this.byId.set(w.id, w); this.byReq.set(w.req, w); this.byWho.set(whoKey(w.name, w.village), w); if (this.visits(w.village)) this.visiting.add(w.id); this.changed(); }
   private changed() { this.ranks = this.prizes = null; }
-  private contest() { return this.late.size ? this.order.filter(w => !this.late.has(w.id)) : this.order; }
+  private contest() { return this.late.size || this.visiting.size ? this.order.filter(w => !this.isGuest(w)) : this.order; }
   private fits(name: string, village: string) {
     const ok = (s: string) => !!same(s) && s.length <= LIMITS.name; return ok(name) && (ok(village) || !this.o.groups && !village);
   }
@@ -94,7 +100,7 @@ export class Party {
   reset() {
     this.shelf.clear();
     for (const k of [...this.meta.keys()]) if (!KEPT.includes(k)) this.meta.delete(k);
-    this.order = []; this.late.clear(); this.byId.clear(); this.byReq.clear(); this.byWho.clear(); this.changed();
+    this.order = []; this.late.clear(); this.visiting.clear(); this.byId.clear(); this.byReq.clear(); this.byWho.clear(); this.changed();
     this.set("round", this.o.token());
   }
 
@@ -122,9 +128,9 @@ export class Party {
   }
   /** An entry's number in order of arrival; it moves up only if the organiser removes an earlier entry. */
   place(id: string) { return this.order.findIndex(w => w.id === id) + 1; }
-  reply(w: Entry, view: View): JoinReply { return { id: w.id, token: w.token, place: this.place(w.id), ...(this.isGuest(w) && { guest: true as const }), view }; }
+  reply(w: Entry, view: View): JoinReply { return { id: w.id, token: w.token, place: this.place(w.id), ...this.asGuest(w), view }; }
 
-  /** A misspelt name, or a village typed in two ways (`from`: every entry of that village). */
+  /** A misspelt name, a visitor who is none after all (then the entry is in the contest), or a village typed in two ways (`from`: every entry of that village). */
   edit(b: { id?: unknown; from?: unknown; name?: unknown; village?: unknown }) {
     const name = clean(b.name), village = clean(b.village), all = typeof b.from === "string";
     const rows = all ? this.order.filter(w => w.village === b.from) : this.order.filter(w => w.id === String(b.id));
@@ -142,7 +148,7 @@ export class Party {
     if (this.late.delete(String(id))) this.set("guests", JSON.stringify([...this.late]));
     this.shelf.remove(String(id)); this.rebuild(this.order.filter(w => w.id !== id));
   }
-  private rebuild(list: Entry[]) { this.order = []; this.byId.clear(); this.byReq.clear(); this.byWho.clear(); for (const w of list) this.take(w); this.changed(); }
+  private rebuild(list: Entry[]) { this.order = []; this.visiting.clear(); this.byId.clear(); this.byReq.clear(); this.byWho.clear(); for (const w of list) this.take(w); this.changed(); }
 
   setPlaces(raw: unknown) {
     if (!Array.isArray(raw) || raw.length > 2 * LIMITS.groups) throw new Refuse("bad");
@@ -181,7 +187,7 @@ export class Party {
   view(now: number, extra: { lobby?: () => Lobby; stats?: Stats | null } = {}): View {
     const state = this.state, spins = this.spins, v: View = {
       now, round: this.round, start: this.start || null, state, count: this.count, places: this.places,
-      villages: this.villages().sort((a, b) => b.n - a.n || (a.v < b.v ? -1 : 1)).slice(0, 7),
+      villages: this.villages().filter(g => !this.visits(g.v)).sort((a, b) => b.n - a.n || (a.v < b.v ? -1 : 1)).slice(0, 7),
       recent: this.order.slice(-6).reverse().map(({ name }) => ({ name })),
       spins: spins.map((s, i) => i === spins.length - 1 ? s : { q: s.q, a: s.a, hits: s.hits }),
     };
@@ -203,7 +209,7 @@ export class Party {
       const w = m && typeof m.id === "string" && typeof m.token === "string" ? this.byId.get(m.id) : undefined;
       if (!w || w.token !== m.token) continue;
       const base: MyResult = { id: w.id, name: w.name, place: this.place(w.id) }, r = by.get(w.id);
-      if (this.isGuest(w)) { base.guest = true; if (shown) { const g = rank([w], key, [])[0]; out.push({ ...base, answers: w.answers, built: g.built, right: g.right }); continue; } }
+      if (this.isGuest(w)) { Object.assign(base, this.asGuest(w)); if (shown) { const g = rank([w], key, [])[0]; out.push({ ...base, answers: w.answers, built: g.built, right: g.right }); continue; } }
       out.push(r ? { ...base, answers: r.answers, score: r.score, rank: r.rank, built: r.built, right: r.right, sun: r.sun, own: r.own } : base);
     }
     const res: MineReply = { mine: out, of: this.contest().length };
@@ -212,7 +218,7 @@ export class Party {
   /** For the organiser: everything except the tokens. Guests stand at the end. */
   entries(): DeskEntry[] {
     const guests = this.order.filter(w => this.isGuest(w));
-    return [...this.ranked(), ...rank(guests, this.o.key(), []).map(g => ({ ...g, rank: 0, sun: 0, guest: true as const }))].map(({ token: _t, req: _r, ...e }) => e);
+    return [...this.ranked(), ...rank(guests, this.o.key(), []).map(g => ({ ...g, rank: 0, sun: 0, ...this.asGuest(g) }))].map(({ token: _t, req: _r, ...e }) => e);
   }
   typed() { return this.villages().sort((a, b) => a.v < b.v ? -1 : 1); }
 }

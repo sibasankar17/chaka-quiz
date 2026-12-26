@@ -1,7 +1,7 @@
 // The voices of a quiz: what has to be spoken (lines.json for the voice notebook), and the way of the finished clips into the quiz.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { clipOf, extraClips, type Quiz, type QuizFile, type Voice } from "../engine/quiz";
+import { clipOf, extraClips, type Quiz, type QuizFile, type Voice, type Voices } from "../engine/quiz";
 import { MANY } from "../engine/others";
 import { stageAt } from "../engine/round";
 import { digits } from "../engine/text";
@@ -29,7 +29,7 @@ export function writtenLines(quiz: Quiz): Map<string, string> {
 
 /** What has to be spoken: the clips the quiz names and the extra ones, or every line. `spoken` in quiz.ts goes before what is written; `spelling` is only for the voice. */
 export function spokenLines(quiz: Quiz, file: QuizFile): { lines: Map<string, string>; silent: string[] } {
-  const written = writtenLines(quiz), { spoken = {}, spelling = {}, clips } = file.voices ?? {}, lines = new Map<string, string>(), silent: string[] = [];
+  const written = writtenLines(quiz), { spoken = {}, spelling = {}, found } = file.voices ?? {}, clips = found ? undefined : file.voices?.clips, lines = new Map<string, string>(), silent: string[] = [];
   const letter = "[\\p{L}\\p{M}\\p{N}]", swaps = Object.entries(spelling).map(([word, as]) => [RegExp(`(?<!${letter})${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!${letter})`, "gu"), as] as const);
   for (const name of new Set([...clips ?? [...written.keys(), ...Object.keys(spoken)], ...extraClips(quiz).keys()])) {
     const text = spoken[name] ?? written.get(name); if (!text) { silent.push(name); continue; }
@@ -41,7 +41,7 @@ export function spokenLines(quiz: Quiz, file: QuizFile): { lines: Map<string, st
 export const toJson = (lines: ReadonlyMap<string, string>) => "{\n" + [...lines].map(([k, v]) => ` ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n}\n";
 
 /** Clips that lie in public/voice of a quiz whose quiz.ts says nothing about voices. */
-export function foundVoices(dir: string, quiz: Quiz): QuizFile["voices"] {
+export function foundVoices(dir: string, quiz: Quiz): Voices | undefined {
   const clipsOf = (v: Voice) => { const d = resolve(dir, "public/voice", v); return existsSync(d) ? readdirSync(d).filter(f => f.endsWith(".mp3")).map(f => f.slice(0, -4)) : []; };
   const speakers = (["f", "m"] as const).filter(v => clipsOf(v).length), found = new Set(speakers.flatMap(clipsOf)); if (!found.size) return undefined;
   const known = [...writtenLines(quiz).keys()].filter(c => found.has(c)); return { speakers, clips: [...known, ...[...found].filter(c => !known.includes(c)).sort()] };
@@ -51,10 +51,11 @@ export function foundVoices(dir: string, quiz: Quiz): QuizFile["voices"] {
 interface Clip { text: string; takes: { seed: number; cut?: boolean }[]; pick: number | "none" | null }
 export interface Brought { took: string[]; undecided: string[]; notGood: string[]; changed: string[]; missing: string[]; unknown: string[]; cut: string[] }
 
-/** All files of what the notebook made: ZIPs (Google Drive splits a big folder into several) or folders. */
-function gather(paths: readonly string[]): Map<string, () => Buffer> {
+/** All files of what the notebook made: ZIPs (Google Drive splits a big folder into several) or folders. `inside`: only what lies in a folder of this name. */
+function gather(paths: readonly string[], inside?: string): Map<string, () => Buffer> {
   const out = new Map<string, () => Buffer>(), take = (path: string, read: () => Buffer) => {
-    const m = path.replace(/\\/g, "/").match(/(?:^|\/)((?:takes|voice)\/[fm]\/[\w.-]+\.mp3|state\.json|lines\.json)$/); if (m) out.set(m[1], read);
+    const p = "/" + path.replace(/\\/g, "/"), at = inside ? p.lastIndexOf(`/${inside}/`) : 0; if (at < 0) return;
+    const m = p.slice(at).match(/(?:^|\/)((?:takes|voice)\/[fm]\/[\w.-]+\.mp3|state\.json|lines\.json)$/); if (m) out.set(m[1], read);
   };
   for (const p of paths) {
     if (!existsSync(p)) throw Error(`${p} is not there`);
@@ -68,8 +69,8 @@ const isMp3 = (b: Buffer) => b.length > 100 && (b.toString("latin1", 0, 3) === "
 /** Brings finished clips into public/voice of the quiz. Two kinds are understood:
  *  the ZIP of the notebook's last step (voice/f/01.mp3 …, already chosen), and its working folder (state.json and takes/f/01.7.mp3 …).
  *  From the working folder only a chosen try is taken. `instead`: which try to take where nobody has decided (1 = first). */
-export function bringVoices(quiz: Quiz, file: QuizFile, dir: string, paths: readonly string[], instead = 0): Brought {
-  const files = gather(paths), { lines } = spokenLines(quiz, file), speakers: readonly string[] = file.voices?.speakers ?? ["f", "m"];
+export function bringVoices(quiz: Quiz, file: QuizFile, dir: string, paths: readonly string[], instead = 0, inside?: string): Brought {
+  const files = gather(paths, inside), { lines } = spokenLines(quiz, file), speakers: readonly string[] = file.voices?.speakers ?? ["f", "m"];
   const r: Brought = { took: [], undecided: [], notGood: [], changed: [], missing: [], unknown: [], cut: [] }, ready = new Map<string, Buffer>();
   const json = <T>(name: string): T | null => { const f = files.get(name); if (!f) return null; try { return JSON.parse(f().toString("utf8")) as T; } catch { throw Error(`${name} cannot be read`); } };
   const state = json<Record<string, Clip>>("state.json"), words = json<Record<string, string>>("lines.json");

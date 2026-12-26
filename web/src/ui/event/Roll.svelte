@@ -19,6 +19,6 @@
     {#if ON_DRAW}<p id="rollsun">{W.sun.roll}{#if own}{" "}{W.sun.yours[0]}{num(own.q + 1)}{W.sun.yours[1]}{letter(own.a)}{W.sun.yours[2]}<b>+{num(POINTS.sun)}</b>!{/if}</p>{/if}
     <p>{R.then}</p>
   {/if}
-  <p id="late" hidden={!ui.roll?.kept && !ui.roll?.guest}>{ui.roll?.kept ? R.kept : R.guest}</p>
+  <p id="late" hidden={!ui.roll?.kept && !ui.roll?.guest}>{ui.roll?.kept ? R.kept : ui.roll?.guest === "visitor" ? R.visitor : R.guest}</p>
   <div class="center"><button class="big" id="torath" bind:this={go} onclick={() => { ui.roll = null; show("place"); }}>{R.see}</button></div>
 </div>

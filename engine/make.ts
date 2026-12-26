@@ -26,9 +26,9 @@ export function makeQuiz(name: string, read: ReadQuiz, file: QuizFile = {}): Qui
     name, title: read.title, header: file.header ?? [read.title, ""], storage: file.storage ?? name + "-", options, words,
     questions: read.questions.map(({ ask, options: o, right, story }) => ({ ask, options: o, right: options.secret ? null : right, story })),
     page: { lang: "en", colour: "#24303a", icon: null, preload: [], ...page },
-    voices: file.voices ? { speakers: file.voices.speakers, clips: file.voices.clips } : null, pictures: file.pictures ?? null, effects: file.effects ?? [],
-    event: options.together ? { groups: e.groups ?? [], tags: e.tags ?? [], sounds: e.sounds ?? [], zone: e.zone ?? null, terms: e.terms ?? TERMS, notes: e.notes ?? NOTES, sample: e.sample ?? { people: ["Ann", "Ben", "Cara", "Dev", "Ela", "Finn", "Gita", "Hugo", "Iris", "Jon"], groups: ["North", "South", "East"] } }
-      : { groups: [], tags: [], sounds: [], zone: null, terms: TERMS, notes: {}, sample: { people: [], groups: [] } },
+    voices: file.voices?.clips ? { speakers: file.voices.speakers ?? ["f", "m"], clips: file.voices.clips } : null, pictures: file.pictures ?? null, effects: file.effects ?? [], way: file.way ?? null,
+    event: options.together ? { groups: e.groups ?? [], visitors: options.groups ? e.visitors ?? "" : "", tags: e.tags ?? [], sounds: e.sounds ?? [], zone: e.zone ?? null, terms: e.terms ?? TERMS, notes: e.notes ?? NOTES, sample: e.sample ?? { people: ["Ann", "Ben", "Cara", "Dev", "Ela", "Finn", "Gita", "Hugo", "Iris", "Jon"], groups: ["North", "South", "East"] } }
+      : { groups: [], visitors: "", tags: [], sounds: [], zone: null, terms: TERMS, notes: {}, sample: { people: [], groups: [] } },
   };
 }
 /** The right answers of a quiz that does not hide them. */

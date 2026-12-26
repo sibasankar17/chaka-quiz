@@ -66,7 +66,7 @@ export const ENGLISH = {
   },
   event: {
     nav: { lobby: "Lobby", place: "Everybody", board: "Winners" },
-    form: { group: "Village (write or choose)", tag: "Name in the game (you may change it)", name: "Name", seen: "Everybody will see this name.", other: "Another name", whose: "Whose answers are these?" },
+    form: { group: "Village (write or choose)", tag: "Name in the game (you may change it)", name: "Name", seen: "Everybody will see this name.", other: "Another name", whose: "Whose answers are these?", visitor: "You play as a visitor: you see your own result, but there are no prizes." },
     lobby: {
       another: "Is somebody else playing?", which: "Where are you from?", ready: "You are ready!", come: "Come, let us play!", closed: "Answering is over!", results: "The results are out!",
       sayForm: "# questions are waiting for you.", sayWait: "The game starts by itself. Keep this page open.", sayClosed: "The end is coming. Do not close the game.",
@@ -77,7 +77,7 @@ export const ENGLISH = {
     /** Why the server did not take the answers. */
     why: { not_open: "The quiz is not open.", name_used: "This name is taken. Write the full name.", bad_name: "Write your name and village.", full: "The game is full.", old_round: "These answers belong to an earlier game." },
     whyElse: "It did not work. Ask a helper.",
-    roll: { placed: "Your answers have arrived!", then: "Then the results come. Do not close the game.", kept: "No signal. Your answers are kept on this phone.", guest: "Your answers came late. They are here, but not in the contest.", see: "See who has finished" },
+    roll: { placed: "Your answers have arrived!", then: "Then the results come. Do not close the game.", kept: "No signal. Your answers are kept on this phone.", guest: "Your answers came late. They are here, but not in the contest.", visitor: "You played as a visitor, so you are not in the contest.", see: "See who has finished" },
     board: {
       leading: "Which village is ahead?", first: "Be the first!", points: "Points", built: "answered", rightAnswer: "right answer", right: "right", own: "alone", wait: "One moment, please", end: "The results come here when everybody has finished.",
       race: "The race!", won: "won!", sample: "Sample scores", reveal: "Show the results", twins: "Think alike", twinsSame: " answers alike. Go and meet!", cup: "Village cup", average: ["Average ", " · ", " players"],

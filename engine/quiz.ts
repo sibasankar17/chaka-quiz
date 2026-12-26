@@ -39,6 +39,8 @@ export interface Pictures { story: readonly string[]; more: readonly string[] }
 export interface EventFacts {
   /** The groups offered until the organiser saves a list. */
   groups: readonly string[];
+  /** The group of everybody who belongs to none of them ("" = there is none). They play along and see their own result, but are never in the contest. */
+  visitors: string;
   /** A game tag is one word of each list. */
   tags: readonly (readonly string[])[];
   /** Letters that sound alike: the first is the plain letter for all the others ("äæ": æ is read as ä). */
@@ -52,11 +54,14 @@ export interface EventFacts {
   notes: Partial<Record<State, readonly string[]>>;
 }
 
+/** A way to another page, on the first screen and at the end of a quiz for one: one or more short lines. */
+export interface Way { href: string; text: readonly string[] }
+
 /** Everything that is handed over. */
 export interface Quiz {
   name: string; title: string; header: readonly [string, string]; storage: string;
   questions: readonly Question[]; options: Options; words: Words; page: Page;
-  voices: Voices | null; pictures: Pictures | null; effects: readonly string[]; event: EventFacts;
+  voices: Voices | null; pictures: Pictures | null; effects: readonly string[]; event: EventFacts; way: Way | null;
 }
 
 export type Part<T> = T extends string ? string : T extends readonly unknown[] ? T : T extends object ? { [K in keyof T]?: Part<T[K]> } : T;
@@ -68,13 +73,16 @@ export interface QuizFile {
   /** Beginning of every name in the phone's storage. Default: the folder's name and "-". */
   storage?: string;
   words?: Part<Words>; page?: Partial<Page>;
-  voices?: Voices & {
+  /** Without `clips`: whatever lies in public/voice, so the words for the voice can be there before the voice is. */
+  voices?: Partial<Voices> & {
     /** What is said where it differs from what is written, by clip. */
     spoken?: Readonly<Record<string, string>>;
     /** Words that the voice model has to be told in another spelling. Never shown. */
     spelling?: Readonly<Record<string, string>>;
+    /** Set by the loader: `clips` are those that were found, not a list from quiz.ts. */
+    found?: true;
   };
-  pictures?: Pictures; effects?: readonly string[]; event?: Partial<EventFacts>;
+  pictures?: Pictures; effects?: readonly string[]; event?: Partial<EventFacts>; way?: Way;
 }
 
 /** What the rules need to know of a quiz: how many answers each question has, and which give a second chance (0 = first question). */

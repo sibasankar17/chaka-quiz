@@ -13,7 +13,7 @@ import { unsay } from "./say.svelte";
 import { closeStory, tease } from "./story.svelte";
 import * as P from "./play.svelte";
 import { board, leaveBoard, live } from "./board.svelte";
-import { canPlay, canRoll, person, place, play } from "./event.svelte";
+import { canPlay, canRoll, person, place, play, visit } from "./event.svelte";
 
 /** In the address, `place` has the quiz's own name for it. */
 export const PLACE = look.placeName ?? "place";
@@ -57,6 +57,7 @@ export function startFlow() {
   phone.wanted = () => !ui.gate; phone.start(); P.recall();
   const h = named(location.hash.replace(/^#\/?/, "")), known = NAMES.includes(h), front = !!(history.state as { front?: 1 } | null)?.front || !location.hash;
   if (front) { history.replaceState({ front: 1 }, ""); openGate(true); }
+  if (ON_TOGETHER && h === "visitor") visit();
   show(known ? h as Screen : ON_TOGETHER ? "lobby" : "build"); if (at("build") && P.done() === N) P.finish(true); if (ON_TOGETHER) place.settle();
 }
 /** A quiz for one: from the last answer to the result, and from there to a new game. */

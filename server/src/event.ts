@@ -44,7 +44,7 @@ export class EventServer extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env, private readonly quiz: ServerQuiz) {
     super(ctx, env);
     const shelf = new SqlShelf(ctx.storage, whoKey), { entries, meta } = shelf.load();
-    this.party = new Party(shelf, entries, meta, { choices: quiz.choices, groups: quiz.groups, places: quiz.places, key: () => this.key(), token: () => hex(16), random });
+    this.party = new Party(shelf, entries, meta, { choices: quiz.choices, groups: quiz.groups, places: quiz.places, visitors: quiz.visitors, key: () => this.key(), token: () => hex(16), random });
     this.door = new Door(String(env.ADMIN_TOTP || ""), this.party);
     this.firsts = new Map(Object.entries(JSON.parse(meta.get("firsts") || "{}") as Record<string, string>));
     this.stats = this.counted();
@@ -231,7 +231,7 @@ export class EventServer extends DurableObject<Env> {
       const k = whoKey(s.name, s.village!), o = by.get(k); if (!o || s.at! < o.at!) by.set(k, s);
     }
     const all = [...by.values()].sort((a, b) => b.at! - a.at!);
-    for (const s of all) { const k = same(s.village!); if (!k) continue; const g = near.get(k) || { v: s.village!, n: 0 }; g.n++; near.set(k, g); }
+    for (const s of all) { const k = same(s.village!); if (!k || k === same(this.quiz.visitors)) continue; const g = near.get(k) || { v: s.village!, n: 0 }; g.n++; near.set(k, g); }
     return { n: all.length, names: all.slice(0, 24).map(s => s.name!), villages: [...near.values()].sort((a, b) => b.n - a.n).slice(0, 7).map(g => g.v) };
   }
 

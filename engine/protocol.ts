@@ -21,14 +21,14 @@ export interface View {
 export interface Joined { id: string; name: string }
 
 export interface JoinBody { req: string; round?: string; name: string; village: string; answers: string; helped: number }
-/** `guest`: it came too late for the contest. */
-export interface JoinReply { id: string; token: string; place: number; guest?: true; view: View }
+/** `guest`: not in the contest, because it came too late or, with `visitor`, because it is a visitor's. */
+export interface JoinReply { id: string; token: string; place: number; guest?: true; visitor?: true; view: View }
 export interface MineBody { list: { id: string; token: string }[] }
-export interface MyResult extends Partial<Marks> { id: string; name: string; place: number; answers?: string; guest?: true }
+export interface MyResult extends Partial<Marks> { id: string; name: string; place: number; answers?: string; guest?: true; visitor?: true }
 /** The right answers are here only after the reveal, and only for somebody who has an entry. */
 export interface MineReply { mine: MyResult[]; of: number; key?: string }
 
-export interface DeskEntry extends Marks { id: string; name: string; village: string; answers: string; at: number; helped: number; guest?: true }
+export interface DeskEntry extends Marks { id: string; name: string; village: string; answers: string; at: number; helped: number; guest?: true; visitor?: true }
 /** What the organiser sees. `lobby` is only the number of lamps here; `started`: about how many people have begun an entry and not sent it.
  *  `crossed`: a spin or the right answers have been seen, so what comes now is a guest, even if that was taken back. */
 export interface Desk extends Omit<View, "lobby"> {

@@ -10,7 +10,7 @@ export const ui = $state({
   prefs: false,
   ready: false,                                // everything is answered, and shown whole: no question beside it
   half: null as { line: string; more: string } | null,
-  roll: null as { answers: (number | null)[]; kept: boolean; guest: boolean } | null,
+  roll: null as { answers: (number | null)[]; kept: boolean; guest: "late" | "visitor" | null } | null,
   form: false,                                 // the name form over the page
   petals: 0,                                   // goes up with every shower of petals
 });

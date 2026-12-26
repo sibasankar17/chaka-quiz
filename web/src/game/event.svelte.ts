@@ -1,7 +1,8 @@
 // The event as this phone knows it: what the server says, who plays here, and what was sent from here.
 import type { JoinBody, JoinReply, Joined, MineReply, View } from "../../../engine/protocol";
 import { pack, unpack, type Answer } from "../../../engine/rules";
-import { clockIn, clean, groupList, searchBy, tagFor } from "../../../engine/text";
+import { isEmpty } from "../../../engine/round";
+import { clockIn, clean, groupList, same, searchBy, tagFor } from "../../../engine/text";
 import { N, W, fill, quiz } from "../facts";
 import { backend, demo } from "../services/backend";
 import { ONLINE, uid } from "../services/env";
@@ -95,6 +96,10 @@ export function tellFirsts() { const { run, firsts } = firstAnswers, r = view?.r
 
 export const fitting = ON_TOGETHER ? searchBy(quiz.event.sounds).fitting : null!;
 export const groups = () => groupList(view?.places ?? [], view?.lobby?.villages ?? [], (view?.villages ?? []).map(g => g.v));
+/** Whether somebody of this group is a visitor: plays along, outside the contest. */
+export const visits = (village: string) => ON_GROUPS && !!quiz.event.visitors && same(village) === same(quiz.event.visitors);
+/** The page was opened with "#visitor": whoever plays next is one. A game that has begun stays whose it is. */
+export function visit() { if (ON_GROUPS && quiz.event.visitors && isEmpty(round)) person.now = { name: "", village: quiz.event.visitors }; }
 let lastTag = "";
 /** A game tag for everybody who does not want to type a name; none that somebody here already has. */
 export const newTag = () => lastTag = tagFor(quiz.event.tags, new Set([...view?.lobby?.names ?? [], ...(view?.recent ?? []).map(w => w.name), lastTag]));
@@ -158,11 +163,13 @@ export async function send() {
   if (pending !== p) return;                                                     // a new round has begun meanwhile
   if (r.error && !later) { form.why = why(r.error); ui.form = true; sounds.nudge(); return; }
   pending = null; ui.form = false; if (!p.again) finished(village);
-  ui.roll = { answers: p.answers, kept: later, guest: !!r.ok?.guest }; if (r.ok) backend.take(r.ok.view); if (!ui.roll) return;
+  ui.roll = { answers: p.answers, kept: later, guest: guestOf(village, r.ok) }; if (r.ok) backend.take(r.ok.view); if (!ui.roll) return;
   sounds.blessing(); petals();
 }
 /** Not taken, and that is said. Only if the name is wrong can it be corrected and sent again. */
 const refuse = (entry: JoinBody, why: string) => { refused.now = [...refused.now, { name: entry.name, why, ...((why === "name_used" || why === "bad_name") && { entry }) }]; };
+/** Why something sent is not in the contest, if it is not. */
+const guestOf = (village: string, d?: JoinReply) => visits(village) ? "visitor" as const : d?.guest ? "late" as const : null;
 /** Sent: the next person can play on the same phone. */
 function finished(village: string) { setPerson("", village); newRun(); P.anew(); }
 const remember = (e: JoinBody, d: JoinReply) => {
@@ -178,8 +185,8 @@ export async function flush() {
     outbox.now = outbox.now.filter(x => x.req !== e.req);
     const shown = ui.roll?.kept && pack(ui.roll.answers as Answer[]) === e.answers ? ui.roll : null;                      // the page still says that they are kept
     if (r.ok) {
-      remember(e, r.ok); const guest = !!r.ok.guest; if (shown) { ui.roll = { ...shown, kept: false, guest }; queue.push({ id: r.ok.id, name: e.name }); }
-      backend.take(r.ok.view); if (guest && !ui.roll) say(W.event.roll.guest, 9000); void askMine();
+      remember(e, r.ok); const guest = guestOf(e.village, r.ok); if (shown) { ui.roll = { ...shown, kept: false, guest }; queue.push({ id: r.ok.id, name: e.name }); }
+      backend.take(r.ok.view); if (guest === "late" && !ui.roll) say(W.event.roll.guest, 9000); void askMine();
     } else { refuse(e, r.error!); if (shown) { ui.roll = null; show("lobby"); } }
   }
   flushing = false;

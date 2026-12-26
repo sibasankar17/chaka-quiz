@@ -86,7 +86,8 @@ function testServerOnly(): Plugin {
   return { name: "test-server-only", apply: "serve", configureServer: use, configurePreviewServer: use };
 }
 
-export async function configFor(name: string, mode: string, quizzes?: string): Promise<UserConfig> {
+/** `out`: the folder in dist/ if it is not the name. */
+export async function configFor(name: string, mode: string, quizzes?: string, out = name): Promise<UserConfig> {
   const l = await loadQuiz(name, quizzes), pub = resolve(l.dir, "public"), o = l.quiz.options, port = +(process.env.QUIZ_PORT || 5173);
   const on = { TOGETHER: o.together, SECRET: o.secret, DRAW: o.draw, GROUPS: o.groups, OTHERS: o.others, HELP: o.help, TWICE: o.twice.length > 0, AI: o.ai,
     STORIES: l.quiz.questions.some(q => q.story), VOICES: !!l.quiz.voices, PICTURES: !!l.quiz.pictures, HOOKS: mode === "hooks", DEV: mode === "development" };
@@ -97,7 +98,7 @@ export async function configFor(name: string, mode: string, quizzes?: string): P
     define: { ...Object.fromEntries(Object.entries(on).map(([k, v]) => ["ON_" + k, String(v)])),
       VOICE_V: JSON.stringify(Object.fromEntries([...stamps(pub, "voice/f", ".mp3", "f/"), ...stamps(pub, "voice/m", ".mp3", "m/"), ...stamps(pub, "snd", ".mp3")])),
       ART_V: JSON.stringify(Object.fromEntries(stamps(pub, "art", ".webp"))) },
-    build: { outDir: resolve(TOP, "dist", name), emptyOutDir: true, target: "es2022", assetsInlineLimit: 0,
+    build: { outDir: resolve(TOP, "dist", out), emptyOutDir: true, target: "es2022", assetsInlineLimit: 0,
       rolldownOptions: { input: [resolve(web, "index.html"), ...(o.together ? [resolve(web, "organiser.html")] : [])] } },
     preview: { host: true, port: +(process.env.QUIZ_PORT || 8080), strictPort: true },
     // the event is a demo here, but the AI is the test server's
