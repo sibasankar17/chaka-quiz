@@ -57,7 +57,7 @@
     <p id="lobnote">{F.seen}</p>
     <div class="center"><button class="big" id="lobjoin">{open ? L.start : L.join}</button></div>
   </form>
-  {#if !lost && (asks || !may)}<Way />{/if}
+  {#if !lost && (asks || !may)}<Way visitor={visits(village)} />{/if}
   <div id="lobme" hidden={!me.name || !may}><span><span id="lobname">{me.name}</span><small id="lobvill" hidden={!me.village}>{me.village}</small></span><button class="ghost" id="lobedit" onclick={change}>{W.common.change}</button></div>
   <div class="center">
     <button class="big" id="startbtn" hidden={!me.name || !canRoll()} onclick={() => { sounds.call(0); play(); }}>{begun ? L.resume : L.start}</button>

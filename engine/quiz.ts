@@ -54,8 +54,8 @@ export interface EventFacts {
   notes: Partial<Record<State, readonly string[]>>;
 }
 
-/** A way to another page, on the first screen and at the end of a quiz for one: one or more short lines. */
-export interface Way { href: string; text: readonly string[] }
+/** A way to another page, on the first screen and at the end of a quiz for one: one or more short lines. `visitor`: what it says to somebody who already plays as a visitor. */
+export interface Way { href: string; text: readonly string[]; visitor?: readonly string[] }
 
 /** Everything that is handed over. */
 export interface Quiz {

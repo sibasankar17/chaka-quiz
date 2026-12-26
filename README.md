@@ -169,7 +169,7 @@ Give each folder a name that no other quiz at the same address has: what a phone
 `way` in `quiz.ts` puts a line that leads to another page on the first screen, and at the end of a quiz for one:
 
 ```ts
-way: { href: "more/", text: ["Not one of us? Play too!"] },
+way: { href: "more/", text: ["Not one of us? Play too!"], visitor: ["More quizzes"] },      // `visitor`: for somebody who already plays as one
 ```
 
 The Konark quiz has twelve: four topics, each in Odia, Hindi and English. The page that offers them is `quizzes/konark/public/more/index.html`. For a new topic, add its folders and its links there; `npm test` compares the two.
@@ -193,6 +193,6 @@ A new version replaces the old one only when all its parts have arrived.
 
 ## Thanks
 
-- The voices of the Konark quiz were made with [Indic Tiny TTS: Odia](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-odia) by sulabhkatiyar (CC BY 4.0), trained on the Rasa voices of AI4Bharat.
+- The voices of the Konark quiz and its small quizzes were made with [Maya 2 Native](https://huggingface.co/maya-research/maya2-native) by Maya Research (Apache 2.0). They are made by a computer, not real people.
 - Its font is Baloo Bhaina 2 by Ek Type (SIL Open Font License 1.1).
 - Its pictures were made with OpenAI's image tool in Codex, and its sounds of wood, stone and bell with Sound.

@@ -4,7 +4,7 @@
 #look{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 
 /* Welcome: through the lion gate to Maa Ramachandi's temple */
-#gate{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;overflow:hidden;text-align:center;padding:0;gap:0;align-items:stretch;justify-content:flex-start;color:#5a0f22;background:#9fc3f7}
+#gate{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;overflow:hidden;overflow:clip;text-align:center;padding:0;gap:0;align-items:stretch;justify-content:flex-start;color:#5a0f22;background:#9fc3f7}
 #gate h1{font-size:clamp(25px,7.2vw,38px);margin:max(18px,env(safe-area-inset-top)) 14px 2px;line-height:1.3}
 #gate p{margin:0 14px;font-weight:700;font-size:clamp(16px,4.4vw,21px);line-height:1.5}
 #gatepic{overflow:visible;position:absolute;left:0;bottom:0;width:100%;height:auto;aspect-ratio:880/1536}#gate h1,#gate p{position:relative;z-index:1}#gate .all{transform-origin:440px 1130px}#gate .road{transform-origin:440px 1120px}#gate .l{transform-origin:296px 0}#gate .r{transform-origin:584px 0}#inside{position:absolute;inset:0;background:#9fc3f7 center bottom/cover no-repeat;opacity:0;pointer-events:none}#gate .lamp{animation:glow 1.8s ease-in-out infinite alternate}@keyframes glow{to{opacity:.35}}
@@ -16,6 +16,16 @@
 #gate #enter:active{animation:none;transform:translate(-50%,4px)}#gatepic{cursor:pointer}
 #gate.in{pointer-events:none;animation:fadeout .5s 4.7s forwards}#gate.in .road{opacity:0;transform:scale(2.6);transition:transform 1.2s cubic-bezier(.5,0,.8,.6),opacity .5s .75s}#gate.in .leaf{transition:transform .9s 1.7s cubic-bezier(.5,0,.3,1);transform:scaleX(.1)}#gate.in .all{transition:transform 1.2s 2.45s cubic-bezier(.6,0,.8,.6);transform:scale(3.4)}#gate.in #inside{opacity:1;transition:opacity .6s 3s}#gate.in h1,#gate.in p,#gate.in .big{opacity:0;transition:opacity .3s}@keyframes fadeout{to{opacity:0}}
 
+/* A big screen is wider than the pictures, which are made for phones: each one stays whole, its sides fade out, and its outer edge (sky, trees, wall, paving) goes on softly to both sides */
+#around,#inside i{display:none}
+@media (min-aspect-ratio:2/3){
+  #around{display:block;position:absolute;inset:0}#gate #around,#gate #inside{background-size:0 0}
+  #gate i{display:block;position:absolute;top:-40px;bottom:-40px;background:inherit;background-size:1400% 100%;filter:blur(18px)}
+  #gate i:nth-child(1){left:-40px;right:50%;background-position:0 0}#gate i:nth-child(2){left:50%;right:-40px;background-position:100% 0}
+  #gatepic{left:50%;width:auto;height:100%;transform:translateX(-50%)}#gatepic .all,#gatepic .road{mask:url(#soft)}#gate:not(.in) .all{visibility:hidden}
+  #gate i:nth-child(3){top:0;bottom:0;left:50%;width:66.67vh;transform:translateX(-50%);background-size:100% 100%;filter:none;mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}
+}
+
 /* Konark scene: the whole view is the dawn sky; three stacked pictures (sun, painted temple, what moves) */
 #konark{position:relative;overflow:hidden;color:#5a0f22;background:linear-gradient(#8fb0f2,#b9aee8 34%,#e8b5d0 62%,#ffc7a0 86%,#ffdba6)}
 #look{position:relative;flex:1 1 0;min-height:240px;margin:0 -16px}#look svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}#kpic{position:absolute;left:0;bottom:0;width:100%}#sun,#men{transition:transform 1.2s cubic-bezier(.3,1,.5,1)}.mallet{transform-origin:5px -56px;transform-box:view-box}.hit .mallet{animation:hit .2s ease-in 4}@keyframes hit{50%{transform:rotate(38deg)}}
@@ -23,7 +33,14 @@
 .count{font-size:clamp(18px,5.2vw,25px);line-height:1.25;font-weight:700;text-align:center;margin:0}.count b{font-size:1.7em;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
 @media(min-height:760px){#konark h1{font-size:clamp(20px,5.6vw,26px);margin-top:10px}.count{font-size:clamp(21px,6vw,27px);margin-top:6px}.count b{font-size:2.3em}}
 #konark .demo-only{position:absolute;left:6px;bottom:2px}#add{font-size:15px;padding:5px 12px 3px;border-radius:12px;box-shadow:0 3px 0 #a85f00}
+@media (min-width:1001px){#konark{width:100vw;margin-left:calc(50% - 50vw)}#look{margin:0 -16px}}
 
 /* the lobby: dawn at Konark */
 body.dawn{background:linear-gradient(#2a0d1455,#2a0d1433) fixed,#2a0d14 var(--dawn) center bottom/cover no-repeat fixed}
+/* wide: the wheel of the picture whole, not only its lower half */
+@media (min-aspect-ratio:1/1){
+  body.dawn{background:#2a0d14}body.dawn:before,body.dawn:after{content:"";position:fixed;z-index:-1;pointer-events:none}
+  body.dawn:before{inset:-40px;background:linear-gradient(#2a0d1477,#2a0d1455),var(--dawn) center 85%/100% 209vh;filter:blur(26px)}
+  body.dawn:after{top:0;bottom:0;left:50%;width:min(139vh,100vw);transform:translateX(-50%);background:linear-gradient(#2a0d1455,#2a0d1433),var(--dawn) center 85%/139vh auto no-repeat;mask:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000)}
+}
 body.dawn #lamps button,body.dawn #lobby>p,body.dawn #lobcount{text-shadow:0 1px 4px #000,0 0 10px #000}
