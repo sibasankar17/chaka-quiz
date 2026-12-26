@@ -133,9 +133,9 @@ To review them, open `/voices.html` on the dev server. It lists every line with 
 
 1. Set `together: true` in `quiz.ts`.
 2. Copy `server.ts` and `wrangler.jsonc` from `quizzes/konark/` into the folder of your quiz. In `wrangler.jsonc`, write your own name for the Worker and the name of your quiz in `assets`: then the Worker serves the finished page too, at the same address.
-3. Build the page (`npm run quiz -- build <name>`), then deploy the Worker from the folder of your quiz. If Cloudflare does it from GitHub: root directory `quizzes/<name>`, build command `cd ../.. && npm run quiz -- build <name>`. In Cloudflare, add the secret `ADMIN_TOTP` (the key of the organiser's authenticator app, see below) and, with `secret: true`, `ANSWER_KEY` (one letter for each question, `A` to `D`). Never write them into a file here.
-4. In `public/config.js` of your quiz, write `const API=location.origin;`. While it is empty (`""`), the page shows a demo with made-up people.
+3. In `public/config.js` of your quiz, write `const API=location.origin;`. While it is empty (`""`), the page shows a demo with made-up people.
    Is the page on another web host? Then leave out `assets`, write the address of the Worker here, and the address of the page as `ORIGINS` under `vars` in `wrangler.jsonc`.
+4. Build the page (`npm run quiz -- build <name>`), then deploy the Worker from the folder of your quiz. If Cloudflare does it from GitHub: root directory `quizzes/<name>`, build command `cd ../.. && npm run quiz -- build <name>`. In Cloudflare, add the secret `ADMIN_TOTP` (the key of the organiser's authenticator app, see below) and, with `secret: true`, `ANSWER_KEY` (one letter for each question, `A` to `D`). Never write them into a file here.
 
 The organiser's page is `organiser.html`, beside the quiz. It starts the countdown, closes the quiz and shows the winners.
 
