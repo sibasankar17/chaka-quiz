@@ -27,6 +27,14 @@ await part("closed-while-sending", async () => {
   ok("the page was closed while it was sending: the wheel is there once (LATE-6)", (await count("ଚନ୍ଦୁ")).length === 1 && !(await kept(p, "outbox")).length); ok("and is not a game to go on with", !(await kept(p, "draft"))?.some(x => x !== null)); await p.close();
 });
 
+await part("postponed", async () => {
+  // the organiser stops the countdown while a phone has no signal: it begins by the old one, finishes, and its wheel waits for the real opening
+  await org.fresh(); const p = await guest("postponed", { kept: { me: { name: "ଦୀପା", village: "ରାମପୁର" }, draft: nums(full("BADC")), at: 0, seen: { state: "waiting", start: null, skew: 0, at: Date.now(), round: org.desk.round } }, path: "/#/lobby" }); await org.do("countdown", { at: Date.now() + 6000 }); await until("the countdown on the phone", async () => (await kept(p, "seen"))?.start); await p.net(false); await org.do("stop_countdown");
+  ok("without a signal the old countdown begins the game (LATE-4)", await on(p, "#rollbtn", 15000)); await p.tap("#rollbtn"); await on(p, "#roll", 14000); await p.net(true); await until("a try to send it", () => p.joins > 0, 30000); await Z(1500);
+  ok("the quiz is not open yet: the wheel stays on the phone and nothing is refused", (await kept(p, "outbox")).length === 1 && !(await kept(p, "refused"))?.length && !(await count("ଦୀପା")).length); await pic(p, "33-postponed");
+  await org.do("open"); await until("its reply", async () => (await mine(p)).length === 1, 9000); const l = await count("ଦୀପା"); ok("when it opens the wheel goes by itself, once, with its own answers", l.length === 1 && l[0].answers === full("BADC") && !(await kept(p, "outbox")).length); await p.close();
+});
+
 await part("too-late", async () => {
   await open(); const other = await Player.here(); for (let i = 0; i < 3; i++) await other.join("ଅନ୍ୟ " + i, "ପୁରୀ", full("ABDC")); const p = await ready("late", "ଡେରି", KEY); await p.net(false); await p.tap("#rollbtn"); await on(p, "#roll", 14000); await p.tap("#torath");
   await org.do("close"); await org.spin(); await p.net(true); await until("the late wheel", async () => (await mine(p)).length === 1, 20000); await until("the word about it", () => p.evaluate(t => said.includes(t), W.event.roll.guest), 9000); ok("after the first spin a waiting wheel is taken as a guest, and the header says so (4.5)", (await count("ଡେରି"))[0].guest === true && (await mine(p))[0].guest === true); await pic(p, "33-guest");

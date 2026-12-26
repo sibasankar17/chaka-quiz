@@ -65,6 +65,7 @@ function apply(v: View, joined?: Joined) {
     if (before && v.round ? before !== v.round : v.state === "waiting" && !v.count && (sent.now.length || P.done())) forget();      // a server of version 1 has no name for the round
     if (!was) tellFirsts();
   }
+  if (turned && v.state === "open") void flush();
   // it begins: everybody in the lobby starts together
   if (was?.state === "waiting" && v.state === "open") {
     const closed = ui.gate; tick(); if (closed && was.start) enter(); else if (!closed) sounds.call(0);
@@ -143,19 +144,21 @@ export function understood() { refused.now = refused.now.filter(r => r.entry); c
 export function dropForm() {
   const p = pending; ui.form = false; pending = null; if (p?.asked) refused.now = refused.now.filter(r => r.entry?.req !== p.req); hold();
 }
+/** Not yet: there is no signal, or the start was put off while this phone had none and began by the old countdown. Then the answers stay here until the quiz opens. */
+const waits = (e: JoinBody, r: { later?: true; error?: string }) => !!r.later || r.error === "not_open" && !!e.round;
 /** It is kept on the phone first and only then sent, with the same request id every time: nothing is lost if the page is closed or
  *  the reply does not come, and nothing arrives twice. */
 export async function send() {
   const p = pending, name = clean(form.name), village = clean(form.village); if (!p || form.busy || !name || ON_GROUPS && !village) return;
   const entry: JoinBody = { req: p.req, ...(p.round && { round: p.round }), name, village, answers: pack(p.answers), helped: p.helped };
   form.busy = true; form.why = ""; form.sending = p.req; outbox.now = [...outbox.now.filter(e => e.req !== p.req), entry]; refused.now = refused.now.filter(r => r.entry?.req !== p.req);
-  const r = await backend.ask<JoinReply>("join", entry); form.busy = false; form.sending = "";
-  if (!r.later) outbox.now = outbox.now.filter(e => e.req !== p.req);
-  if (r.ok) { remember(entry, r.ok); queue.push({ id: r.ok.id, name }); } else if (r.error && (p.again || pending !== p)) refuse(entry, r.error);
+  const r = await backend.ask<JoinReply>("join", entry), later = waits(entry, r); form.busy = false; form.sending = "";
+  if (!later) outbox.now = outbox.now.filter(e => e.req !== p.req);
+  if (r.ok) { remember(entry, r.ok); queue.push({ id: r.ok.id, name }); } else if (r.error && !later && (p.again || pending !== p)) refuse(entry, r.error);
   if (pending !== p) return;                                                     // a new round has begun meanwhile
-  if (r.error) { form.why = why(r.error); ui.form = true; sounds.nudge(); return; }
+  if (r.error && !later) { form.why = why(r.error); ui.form = true; sounds.nudge(); return; }
   pending = null; ui.form = false; if (!p.again) finished(village);
-  ui.roll = { answers: p.answers, kept: !!r.later, guest: !!r.ok?.guest }; if (r.ok) backend.take(r.ok.view); if (!ui.roll) return;
+  ui.roll = { answers: p.answers, kept: later, guest: !!r.ok?.guest }; if (r.ok) backend.take(r.ok.view); if (!ui.roll) return;
   sounds.blessing(); petals();
 }
 /** Not taken, and that is said. Only if the name is wrong can it be corrected and sent again. */
@@ -167,11 +170,11 @@ const remember = (e: JoinBody, d: JoinReply) => {
   sent.now = [...sent.now.filter(x => x.id !== m.id), m].slice(-60);
 };
 let flushing = false;
-/** What could not be sent goes as soon as there is a signal. */
+/** What could not be sent goes as soon as there is a signal and the quiz is open. */
 export async function flush() {
   if (!ONLINE || flushing) return; flushing = true; outbox.again();
   for (const e of unsent()) {
-    const r = await backend.ask<JoinReply>("join", e); if (r.later) break; backend.wake();                                // there is a signal again: the line need not wait its turn
+    const r = await backend.ask<JoinReply>("join", e); if (r.later) break; backend.wake(); if (waits(e, r)) break;                                // there is a signal again: the line need not wait its turn
     outbox.now = outbox.now.filter(x => x.req !== e.req);
     const shown = ui.roll?.kept && pack(ui.roll.answers as Answer[]) === e.answers ? ui.roll : null;                      // the page still says that they are kept
     if (r.ok) {
