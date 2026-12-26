@@ -60,7 +60,7 @@ export class EventServer extends DurableObject<Env> {
   async fetch(req: Request): Promise<Response> {
     try {
       const url = new URL(req.url), old = url.pathname === "/api" ? null : url.pathname.slice(5), ip = req.headers.get("cf-connecting-ip") || "local";
-      if (url.pathname === "/ai") return json({ ai: this.ai().now });                   // only the Worker in front asks this, now and then
+      if (url.pathname === "/ai") return json({ ai: this.ai().now, open: this.party.state === "open" });                   // only the Worker in front asks this, now and then
       this.tick();
       if (req.headers.get("upgrade") === "websocket") return this.welcome(old ? "v1" : url.searchParams.has("desk") ? "desk" : "v2", ip, openDesk(this.env, url));
       if (old === "state") return json(oldView(this.view()));

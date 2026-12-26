@@ -8,7 +8,8 @@ import { AI_OFF, aisOf, chosenAi, json, openDesk, type Ai, type Env } from "./ht
 import { Limiter } from "./limit";
 
 export interface Lines { lang: string; title: string; choices: Record<Moment, Map<string, string>>; limits: Limits }
-const PATIENCE = 14000, REST = 60000, CHOICE = 30000;
+/** PATIENCE: for the whole question. TURN: for one AI, if there is another to ask after it. */
+const PATIENCE = 14000, TURN = 6500, REST = 60000, CHOICE = 30000, SOON = 3000;
 
 /** Kept short on purpose: every word here is paid for with each question, and a small AI follows few rules better than many. */
 const LABEL: Record<Moment, string> = { praise: `praise (pick ${PRAISE}, in order)`, wait: "wait (leaves a story, pick 1)", fast: "fast (hurries, pick 1)" };
@@ -20,14 +21,18 @@ ${MOMENTS.flatMap(m => of[m] ? [`${LABEL[m]}:\n${of[m].map(([c, t]) => `${c} ${t
 /** Strict, because Claude and OpenAI take it only so. The room for the answer is wide, because some think first and that counts too. */
 const formOf = ({ of }: Offer) => { const list = { type: "array", items: { type: "string" } }, keys = [...MOMENTS.filter(m => of[m]), "own"]; return { type: "json_schema", json_schema: { name: "plan", strict: true, schema: { type: "object", additionalProperties: false, required: keys, properties: Object.fromEntries(keys.map(k => [k, k === "praise" || k === "own" ? list : { type: "string" }])) } } }; };
 
-let asked = 0, answered = 0; const limit = new Limiter(), notes: AiNote[] = [], KEPT = 40;
+let asked = 0, answered = 0; const limit = new Limiter(), total = new Limiter(), notes: AiNote[] = [], KEPT = 40;
 /** Until when each is left alone, because it said no more for now. */
 const rest = new Map<string, number>(), resting = (a: Ai) => (rest.get(a.name) ?? 0) > Date.now();
-/** The event knows the organiser's choice. It is asked for it once in a while, not with each question; if it does not say, the last word holds. */
-let choice: string | undefined, askedChoice = 0;
-async function chosen(env: Env, all: readonly Ai[], every: number): Promise<string> {
-  if (Date.now() - askedChoice > every) { askedChoice = Date.now(); try { choice = (await (await env.GAME.get(env.GAME.idFromName("quiz")).fetch("https://event/ai")).json() as { ai?: string }).ai; } catch { /* as before */ } }
-  return chosenAi(all, choice);
+/** The event knows the organiser's choice, and whether the quiz is open: at any other time nobody plays, so nothing is paid for. It is asked once in a while,
+ *  not with each question, and a little sooner while the quiz is not open; if it does not say, the last word holds. Null: not open. */
+let choice: string | undefined, open = false, askedChoice = 0;
+async function chosen(env: Env, all: readonly Ai[], every: number): Promise<string | null> {
+  if (Date.now() - askedChoice > (open ? every : Math.min(every, SOON))) {
+    try { const d = await (await env.GAME.get(env.GAME.idFromName("quiz")).fetch("https://event/ai")).json() as { ai?: string; open?: boolean }; choice = d.ai; open = d.open === true; } catch { /* as before */ }
+    askedChoice = Date.now();      // only now: whoever comes meanwhile asks too, instead of going by an old word
+  }
+  return open ? chosenAi(all, choice) : null;
 }
 /** Not every provider knows the form in which the answer is asked for. One that refuses it is asked plainly from then on; the words of the question say the same. */
 const plain = new Set<string>();
@@ -37,18 +42,23 @@ async function plan(a: Asked, l: Lines, ais: readonly Ai[], note: AiNote): Promi
   const before = a.id ? notes.filter(n => n !== note && n.going.id === a.id).flatMap(n => n.own).slice(0, 4) : [];
   // an AI is often busy for a moment only: then the next one is asked, or the same again if there is no other. The phone waits for none of it
   const signal = AbortSignal.timeout(PATIENCE), words = { messages: [{ role: "system", content: rules(l, offer) }, { role: "user", content: `Player ${a.id || "unknown"}: ${is}.\n${statsOf(a)}.${before.length ? `\nAlready said to this player, do not repeat: ${before.join(" / ")}` : ""}\nIdeas: ${ideas.map((x, i) => `${i + 1}. ${x}`).join("; ")}` }] };
-  const ask = async (ai: Ai) => {
-    note.by = ai.name; const go = (formal: boolean) => fetch(ai.url, { method: "POST", signal, headers: { "content-type": "application/json", authorization: "Bearer " + ai.key }, body: JSON.stringify({ model: ai.model, ...words, ...(formal ? { max_tokens: 2000, response_format: formOf(offer) } : {}) }) });
-    const formal = !plain.has(ai.name); let r = await go(formal); if (r.status === 400 && formal) { r = await go(false); if (r.ok) plain.add(ai.name); }
-    if ([401, 403, 429].includes(r.status)) rest.set(ai.name, Date.now() + REST);      // no more for now, or not with this key
-    return r;
+  /** Status 0: no answer at all. If there is another AI, a silent one gets only its turn, and is then left alone for a while. */
+  const ask = async (ai: Ai): Promise<{ status: number; text: string; failed?: unknown }> => {
+    note.by = ai.name; const several = ais.length > 1, own = several ? AbortSignal.any([signal, AbortSignal.timeout(TURN)]) : signal;
+    const go = (formal: boolean) => fetch(ai.url, { method: "POST", signal: own, headers: { "content-type": "application/json", authorization: "Bearer " + ai.key }, body: JSON.stringify({ model: ai.model, ...words, ...(formal ? { max_tokens: 2000, response_format: formOf(offer) } : {}) }) });
+    try {
+      const formal = !plain.has(ai.name); let r = await go(formal); if (r.status === 400 && formal) { r = await go(false); if (r.ok) plain.add(ai.name); }
+      if ([401, 403, 429].includes(r.status)) rest.set(ai.name, Date.now() + REST);      // no more for now, or not with this key
+      return { status: r.status, text: await r.text() };
+    } catch (failed) { if (several && !signal.aborted) rest.set(ai.name, Date.now() + REST); return { status: 0, text: "", failed }; }
   };
+  const good = (r: { status: number }) => r.status >= 200 && r.status < 300;
   let r = await ask(ais[0]!); for (const [i, wait] of [0, 700, 2000].entries()) {
-    if (r.ok) break; const next = ais[(i + 1) % ais.length]!; if (resting(next)) break; if (ais.length === 1 && r.status !== 503 && r.status !== 500 && r.status !== 529) break;
+    if (good(r) || signal.aborted) break; const next = ais[(i + 1) % ais.length]!; if (resting(next)) break; if (ais.length === 1 && r.status !== 503 && r.status !== 500 && r.status !== 529) break;
     await new Promise(go => setTimeout(go, ais.length > 1 ? Math.min(wait, 700) : wait || 400)); r = await ask(next);
   }
-  if (!r.ok) throw Error(String(r.status));
-  const d = await r.json() as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } }, text = d.choices?.[0]?.message?.content ?? "";
+  if (!good(r)) throw r.failed ?? Error(String(r.status));
+  const d = JSON.parse(r.text) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } }, text = d.choices?.[0]?.message?.content ?? "";
   const said = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as { own?: unknown } | null, p = planOf(decoded(said, offer), l.choices, l.limits);
   if (d.usage) note.tokens = [d.usage.prompt_tokens ?? 0, (d.usage.total_tokens ?? 0) - (d.usage.prompt_tokens ?? 0)];
   Object.assign(note, { lines: p.praise.map(c => l.choices.praise.get(c)!), own: p.own, held: (Array.isArray(said?.own) ? said.own : []).filter(o => !ownLine(o, l.limits)).map(o => clean(o).slice(0, 200)).filter(Boolean) }); return p;
@@ -80,9 +90,10 @@ export async function answerAi(req: Request, env: Env, lines: Lines | null, cors
   const all = aisOf(env), no = (error: string, status: number) => json({ error }, status, cors);
   if (req.method !== "POST") return no("not_found", 404); if (!all.length || !lines) return no("no_ai", 404);
   try {
-    const now = await chosen(env, all, openDesk(env, new URL(req.url)) ? 500 : CHOICE); if (now === AI_OFF) return no("ai_off", 503);
+    limit.hit("ai:" + (req.headers.get("cf-connecting-ip") || "local"), 600, 60000);
+    const now = await chosen(env, all, openDesk(env, new URL(req.url)) ? 500 : CHOICE); if (now === null) return no("not_open", 503); if (now === AI_OFF) return no("ai_off", 503);
     const ais = [...all.filter(a => a.name === now), ...all.filter(a => a.name !== now)].filter(a => !resting(a)); if (!ais.length) return no("ai_rests", 503);
-    limit.hit("ai:" + (req.headers.get("cf-connecting-ip") || "local"), 600, 60000); limit.hit("ai", 4000, 3600000);
+    total.hit("ai", 4000, 3600000);
     const text = await req.text(); if (text.length > 1000) return no("too_big", 413);
     let d: unknown; try { d = JSON.parse(text); } catch { return no("bad", 400); } if (!d || typeof d !== "object") return no("bad", 400);
     const a = askedOf(d as Record<string, unknown>, lines.choices), { used: _, ...going } = a, at = Date.now(), note: AiNote = { at, ms: 0, going, player: "", lines: [], own: [], held: [], why: "" }; asked++; notes.unshift(note); notes.length = Math.min(notes.length, KEPT);
