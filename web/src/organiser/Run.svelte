@@ -28,12 +28,22 @@
   const press = (what: "open" | "close" | "reveal") => line.twice(what, seen => line.act(what, {}, seen));
 
   /* ---------- the draw: every phone shows it together, so the next spin waits until it has stopped ---------- */
-  let turning = $state(false);
+  let turning = $state(false), auto = $state(false), rows = 0;
+  /** Time to read out what was drawn, before the next spin of a row. */
+  const READ_OUT = 5000;
   async function spin() {
     turning = true; const ok = await line.act("spin", { n }), last = line.data?.spins.at(-1);
     if (ok && last) { buzz(80); line.say(`Spinning… it will land on ${last.q + 1}-${letter(last.a)} (${entries(last.hits)})`); }
-    setTimeout(() => { turning = false; }, ok ? DRAW_TIME : 800);
+    setTimeout(() => { turning = false; }, ok ? DRAW_TIME : 800); return ok;
   }
+  /** All spins in a row, until there are enough, somebody stops them, or the quiz is no longer closed. */
+  async function row() {
+    if (auto) { rows++; auto = false; line.say("No more spins by themselves."); return; }
+    const mine = ++rows; auto = true;                     // a row that was stopped never goes on beside a new one
+    while (mine === rows && can.spin && n < SPINS) { if (!await spin() || n >= SPINS) break; await new Promise(r => setTimeout(r, DRAW_TIME + READ_OUT)); }
+    if (mine === rows) auto = false;
+  }
+  $effect(() => () => { rows++; });
   const unspin = () => line.twice("unspin", async seen => { if (await line.act("unspin", { n: seen.spins }, seen)) line.say("The last spin is taken back."); });
 
   /* ---------- reset: the list as it is at this moment is saved first ---------- */
@@ -75,8 +85,9 @@
     {@render step("open", s === "closed" ? "Open again" : "Open the quiz")}
     {@render step("close", s === "revealed" ? "Close again" : "Close the quiz")}
     {#if ON_DRAW}
-      <button id="spin" hidden={!can.spin} disabled={turning} class={{ go: next === "spin" }} onclick={spin}>Spin {T.draw}</button>
-      <button id="unspin" hidden={!can.unspin} disabled={turning} class={{ sure: line.is("unspin") }} onclick={unspin}>{line.label("unspin", "Undo last spin")}</button>
+      <button id="spin" hidden={!can.spin} disabled={turning || auto} class={{ go: next === "spin" }} onclick={spin}>Spin {T.draw}</button>
+      <button id="spinall" hidden={!can.spin || n >= SPINS && !auto} disabled={turning && !auto} class={{ sure: auto }} onclick={row}>{auto ? `Stop after this one (${n} of ${SPINS})` : n ? `Spin the other ${SPINS - n} by themselves` : `Spin all ${SPINS} by themselves`}</button>
+      <button id="unspin" hidden={!can.unspin} disabled={turning || auto} class={{ sure: line.is("unspin") }} onclick={unspin}>{line.label("unspin", "Undo last spin")}</button>
     {/if}
     {@render step("reveal", next === "reveal" ? "Reveal the winners" : "Reveal winners")}
   </div></div>

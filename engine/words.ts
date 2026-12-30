@@ -73,6 +73,8 @@ export const ENGLISH = {
       know: "Good to know", facts: ["There is no hurry. Take your time with every question.", "You may change an answer until you send them all.", "Finished? Then somebody else can play on the same phone."],
       start: "Start the game", resume: "Go on playing", join: "Join in", board: "See the results", wipe: "Clear it and start again", wipeSure: "All answers will be cleared. Tap again", until: "Starts in", lit: "waiting",
     },
+    /** Where the questions and stories come from, in the words of whoever made the quiz: under the name form and above the right answers. Empty: nothing is shown. */
+    declare: "",
     notice: { outbox: "Answers of # players will be sent when there is a signal.", soon: "The quiz starts soon.", over: "The results come soon! Do not close the game." },
     /** Why the server did not take the answers. */
     why: { not_open: "The quiz is not open.", name_used: "This name is taken. Write the full name.", bad_name: "Write your name and village.", full: "The game is full.", old_round: "These answers belong to an earlier game." },

@@ -51,6 +51,7 @@
         {:else if ONLINE && !results.now}{over ? W.event.own.coming : W.event.own.later}{/if}
       </div>
     {/if}
+    {#if ON_TOGETHER && key && W.event.declare}<p class="declare">{W.event.declare}</p>{/if}
     <ol id="ownlist" bind:this={list}>
       {#each quiz.questions as { ask, story }, q}
         {const a = $derived(answers[q] ?? null)}{const k = $derived(key?.[q] ?? null)}{const good = $derived(a !== null && a === k)}
